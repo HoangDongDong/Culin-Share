@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
+import { CONTACT_INFO } from '../services/contactInfo';
 
 const Footer = () => {
   const [email, setEmail] = useState("");
@@ -134,6 +135,11 @@ const Footer = () => {
             </p>
 
             <Link to="/about" className="inline-block mt-5 text-primary text-sm font-semibold underline underline-offset-4">Giới thiệu Bếp Nhà Mình →</Link>
+            <address className="mt-4 space-y-2 text-xs sm:text-sm not-italic text-stone-600 select-text">
+              <a href={`mailto:${CONTACT_INFO.email}`} className="block hover:text-primary hover:underline break-all">{CONTACT_INFO.email}</a>
+              <a href={CONTACT_INFO.phoneHref} className="block hover:text-primary hover:underline">{CONTACT_INFO.phone}</a>
+              <a href={CONTACT_INFO.facebookUrl} target="_blank" rel="noopener noreferrer" className="block hover:text-primary hover:underline" aria-label="Facebook liên hệ cá nhân (mở tab mới)">Liên hệ qua Facebook ↗</a>
+            </address>
           </div>
 
           {/* CỘT 2: KHÁM PHÁ (2 cols) */}

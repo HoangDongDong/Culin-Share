@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import { CONTACT_INFO } from '../services/contactInfo';
 
 const SECTIONS = [
   { id: 'muc-1', title: '1. Dữ liệu chúng tôi thu thập' },
@@ -225,8 +226,8 @@ export default function PrivacyPage() {
                 Nếu bạn có bất kỳ câu hỏi hoặc khiếu nại nào liên quan đến chính sách quyền riêng tư hay bảo mật thông tin, vui lòng liên hệ Ban Quản Trị CulinShare qua:
               </p>
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 text-xs space-y-1.5">
-                <p>📧 <strong>Email chuyên trách bảo mật:</strong> <a href="mailto:privacy@culinshare.com" className="text-primary hover:underline">privacy@culinshare.com</a></p>
-                <p>📞 <strong>Hotline bảo mật:</strong> 1900 6868</p>
+                <p>📧 <strong>Email liên hệ:</strong> <a href={`mailto:${CONTACT_INFO.email}`} className="text-primary hover:underline">{CONTACT_INFO.email}</a></p>
+                <p>📞 <strong>Điện thoại:</strong> <a href={CONTACT_INFO.phoneHref} className="text-primary hover:underline">{CONTACT_INFO.phone}</a></p>
                 <p>📝 <strong>Gửi tin nhắn trực tiếp:</strong> <Link to="/contact" className="text-primary font-medium hover:underline">Trang liên hệ CulinShare</Link></p>
               </div>
             </section>

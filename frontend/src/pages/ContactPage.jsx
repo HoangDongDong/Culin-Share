@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import { submitContactMessageApi } from '../services/contactApi';
+import { CONTACT_INFO } from '../services/contactInfo';
 
 const SUBJECT_OPTIONS = [
   { value: 'Góp ý cải tiến tính năng', label: '💡 Góp ý cải tiến tính năng' },
@@ -15,37 +16,26 @@ const SUBJECT_OPTIONS = [
 ];
 
 const FAQS = [
-  {
-    q: 'Làm thế nào để tôi có thể chia sẻ công thức nấu ăn lên CulinShare?',
-    a: 'Bạn chỉ cần đăng nhập tài khoản CulinShare, bấm vào nút "Đăng công thức" ở góc trên cùng bên phải. Điền tiêu đề, nguyên liệu kèm định lượng, các bước nấu và đính kèm hình ảnh món ăn thành phẩm. Sau khi lưu, công thức sẽ hiển thị ngay trong kho công thức và trang cá nhân của bạn.'
-  },
-  {
-    q: 'Tính năng Tủ lạnh thông minh (Smart Fridge AI) gợi ý món ăn như thế nào?',
-    a: 'Bạn chỉ cần chọn các nguyên liệu đang có sẵn trong gian bếp hoặc tủ lạnh nhà bạn. Hệ thống AI kết hợp công nghệ tìm kiếm ngữ nghĩa (RAG) sẽ quét hơn 1.000 công thức để đề xuất món ngon phù hợp nhất, giúp bạn tiết kiệm chi phí và tránh lãng phí thực phẩm.'
-  },
-  {
-    q: 'Tôi có thể tải công thức hoặc danh sách nguyên liệu dạng PDF không?',
-    a: 'Hoàn toàn được! Ở trang chi tiết mỗi công thức nấu ăn, CulinShare cung cấp tính năng "Tải công thức" và "Tạo danh sách mua sắm PDF" hoàn toàn miễn phí, định dạng font tiếng Việt chuẩn để bạn dễ dàng mang theo khi đi chợ hoặc siêu thị.'
-  },
-  {
-    q: 'Tôi muốn hợp tác đầu bếp hoặc chia sẻ bài viết cộng đồng thì liên hệ thế nào?',
-    a: 'Bạn có thể chọn chủ đề "Hợp tác đầu bếp / Truyền thông" trong form liên hệ bên dưới, hoặc gửi email trực tiếp tới chef@culinshare.com. Ban biên tập của CulinShare sẽ phản hồi bạn trong vòng 24 giờ làm việc.'
-  },
-  {
-    q: 'Làm sao để báo cáo bài viết hoặc công thức có nội dung không phù hợp?',
-    a: 'Bạn có thể nhấn vào nút "Báo cáo" ngay tại bài viết cộng đồng hoặc gửi phản hồi qua form liên hệ này với chủ đề "Báo cáo vi phạm / Lỗi kỹ thuật". Đội ngũ kiểm duyệt sẽ xử lý trong vòng 2-4 giờ.'
-  }
+  { q: 'Làm thế nào để chia sẻ công thức nấu ăn?', a: 'Đăng nhập và chọn “Đăng công thức”, sau đó điền tên món, nguyên liệu, định lượng và các bước nấu. Bạn có thể thêm ảnh minh họa và thời gian từng bước. Công thức xuất hiện trong kho công khai khi được xuất bản.' },
+  { q: 'Tủ lạnh AI gợi ý và lưu lịch sử như thế nào?', a: 'Nhập nguyên liệu và định lượng, chọn số người cùng tùy chọn bữa ăn, rồi đăng nhập để nhận gợi ý. Hệ thống tìm công thức phù hợp trong kho và kết hợp AI. Các lần gợi ý thành công được lưu vào lịch sử tài khoản để bạn mở lại.' },
+  { q: 'Tôi có thể tải danh sách đi chợ dạng PDF không?', a: 'Sau khi nhận gợi ý trong Tủ lạnh AI, chọn “Tải danh sách đi chợ PDF” để tải danh sách nguyên liệu còn thiếu cho bữa ăn. File hỗ trợ tiếng Việt và ô đánh dấu để sử dụng khi đi chợ.' },
+  { q: 'Tôi muốn hợp tác hoặc góp ý thì liên hệ thế nào?', a: `Chọn chủ đề phù hợp trong biểu mẫu hoặc gửi email đến ${CONTACT_INFO.email}. Bạn cũng có thể trao đổi qua tài khoản Facebook được liên kết ở trên.` },
+  { q: 'Làm sao để báo cáo nội dung không phù hợp?', a: 'Chọn “Báo cáo” tại bài viết cộng đồng hoặc gửi biểu mẫu với chủ đề “Báo cáo vi phạm / Lỗi kỹ thuật”. Hãy kèm liên kết nội dung và mô tả vấn đề để quản trị viên kiểm tra.' },
 ];
+
+const resolveSubject = value => {
+  const subject = { feedback: SUBJECT_OPTIONS[0].value, report: SUBJECT_OPTIONS[3].value }[value] || value;
+  return SUBJECT_OPTIONS.some(option => option.value === subject) ? subject : SUBJECT_OPTIONS[0].value;
+};
 
 export default function ContactPage() {
   const [searchParams] = useSearchParams();
-  const initialSubject = searchParams.get('subject') || 'Góp ý cải tiến tính năng';
+  const initialSubject = resolveSubject(searchParams.get('subject'));
 
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    subject: initialSubject,
     message: ''
   });
 
@@ -53,14 +43,8 @@ export default function ContactPage() {
   const [submitted, setSubmitted] = useState(false);
   const [openFaq, setOpenFaq] = useState(null);
 
-  useEffect(() => {
-    const paramSub = searchParams.get('subject');
-    if (paramSub) {
-      if (paramSub === 'feedback') setFormData(prev => ({ ...prev, subject: 'Góp ý cải tiến tính năng' }));
-      else if (paramSub === 'report') setFormData(prev => ({ ...prev, subject: 'Báo cáo vi phạm / Lỗi kỹ thuật' }));
-      else setFormData(prev => ({ ...prev, subject: paramSub }));
-    }
-  }, [searchParams]);
+  const [subjectChoice, setSubjectChoice] = useState(null);
+  const subject = subjectChoice?.query === searchParams.toString() ? subjectChoice.value : initialSubject;
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -87,7 +71,7 @@ export default function ContactPage() {
 
     try {
       setLoading(true);
-      await submitContactMessageApi(formData);
+      await submitContactMessageApi({ ...formData, subject });
       setSubmitted(true);
       toast.success('Gửi tin nhắn liên hệ thành công! CulinShare sẽ sớm phản hồi.');
     } catch (err) {
@@ -103,9 +87,9 @@ export default function ContactPage() {
       name: '',
       email: '',
       phone: '',
-      subject: 'Góp ý cải tiến tính năng',
       message: ''
     });
+    setSubjectChoice(null);
     setSubmitted(false);
   };
 
@@ -139,19 +123,13 @@ export default function ContactPage() {
 
         {/* Contact Info Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-12">
-          {/* Card 1: Địa chỉ */}
           <div className="bg-white rounded-2xl border border-stone-200/80 p-6 shadow-xs flex flex-col items-center text-center hover:shadow-md transition-all">
-            <div className="w-12 h-12 rounded-xl bg-orange-50 text-primary flex items-center justify-center mb-4">
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-              </svg>
+            <div className="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center mb-4">
+              <span className="material-symbols-outlined" aria-hidden="true">forum</span>
             </div>
-            <h3 className="font-bold text-stone-900 text-base mb-1">Địa chỉ dự án</h3>
-            <p className="text-xs text-stone-500 mb-2">Khu Đô Thị ĐHQG-HCM</p>
-            <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">
-              Phường Đông Hòa, TP. Dĩ An, Bình Dương & TP. Thủ Đức, TP. Hồ Chí Minh
-            </p>
+            <h3 className="font-bold text-stone-900 text-base mb-1">Facebook liên hệ</h3>
+            <p className="text-xs text-stone-500 mb-2">Trao đổi qua tài khoản cá nhân</p>
+            <a href={CONTACT_INFO.facebookUrl} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline break-all" aria-label="Liên hệ qua Facebook manhdeptraipro (mở tab mới)">{CONTACT_INFO.facebookLabel}</a>
           </div>
 
           {/* Card 2: Hotline */}
@@ -161,10 +139,10 @@ export default function ContactPage() {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" />
               </svg>
             </div>
-            <h3 className="font-bold text-stone-900 text-base mb-1">Hotline hỗ trợ</h3>
-            <p className="text-xs text-stone-500 mb-2">08:00 – 20:00 (Hàng ngày)</p>
-            <a href="tel:19006868" className="text-sm font-semibold text-primary hover:underline">
-              1900 6868 (Miễn cước)
+            <h3 className="font-bold text-stone-900 text-base mb-1">Điện thoại liên hệ</h3>
+            <p className="text-xs text-stone-500 mb-2">Gọi để trao đổi trực tiếp</p>
+            <a href={CONTACT_INFO.phoneHref} className="text-sm font-semibold text-primary hover:underline break-all">
+              {CONTACT_INFO.phone}
             </a>
             <p className="text-xs text-stone-500 mt-1">Hỗ trợ kỹ thuật & đóng góp ý kiến</p>
           </div>
@@ -177,11 +155,11 @@ export default function ContactPage() {
               </svg>
             </div>
             <h3 className="font-bold text-stone-900 text-base mb-1">Email liên hệ</h3>
-            <p className="text-xs text-stone-500 mb-2">Phản hồi trong 24 giờ</p>
-            <a href="mailto:support@culinshare.com" className="text-sm font-semibold text-primary hover:underline">
-              support@culinshare.com
+            <p className="text-xs text-stone-500 mb-2">Góp ý, hỗ trợ và hợp tác</p>
+            <a href={`mailto:${CONTACT_INFO.email}`} className="text-sm font-semibold text-primary hover:underline break-all">
+              {CONTACT_INFO.email}
             </a>
-            <p className="text-xs text-stone-500 mt-1">Hợp tác: chef@culinshare.com</p>
+            <p className="text-xs text-stone-500 mt-1">Nhấn để mở ứng dụng email của bạn</p>
           </div>
         </div>
 
@@ -275,8 +253,8 @@ export default function ContactPage() {
                     </label>
                     <select
                       name="subject"
-                      value={formData.subject}
-                      onChange={handleChange}
+                      value={subject}
+                      onChange={event => setSubjectChoice({ query: searchParams.toString(), value: event.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-stone-200 text-xs sm:text-sm bg-white focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/10 transition-all"
                     >
                       {SUBJECT_OPTIONS.map(opt => (
@@ -304,7 +282,7 @@ export default function ContactPage() {
                   ></textarea>
                 </div>
 
-                <div className="pt-2 flex items-center justify-between">
+                <div className="pt-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <p className="text-[11px] text-stone-500">
                     Bằng việc gửi biểu mẫu, bạn đồng ý với <Link to="/privacy" className="text-primary hover:underline">Chính sách bảo mật</Link> của CulinShare.
                   </p>
@@ -360,6 +338,8 @@ export default function ContactPage() {
                   >
                     <button
                       onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      aria-controls={`contact-faq-${idx}`}
                       className="w-full p-3.5 text-left flex items-center justify-between gap-3 bg-stone-50/50 hover:bg-stone-50 transition-colors"
                     >
                       <span className="text-xs sm:text-sm font-semibold text-stone-800">
@@ -375,7 +355,7 @@ export default function ContactPage() {
                       </svg>
                     </button>
                     {isOpen && (
-                      <div className="p-3.5 pt-2 text-xs sm:text-sm text-stone-600 bg-white border-t border-stone-100 leading-relaxed">
+                      <div id={`contact-faq-${idx}`} className="p-3.5 pt-2 text-xs sm:text-sm text-stone-600 bg-white border-t border-stone-100 leading-relaxed">
                         {faq.a}
                       </div>
                     )}
@@ -387,7 +367,7 @@ export default function ContactPage() {
             <div className="mt-6 p-4 rounded-2xl bg-orange-50/80 border border-orange-100 flex items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-stone-900">Tham gia trao đổi cộng đồng</p>
-                <p className="text-[11px] text-stone-600">Thảo luận cùng hàng ngàn người yêu bếp</p>
+                <p className="text-[11px] text-stone-600">Chia sẻ kinh nghiệm cùng những người yêu bếp</p>
               </div>
               <Link
                 to="/community"

@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
+import { CONTACT_INFO } from '../services/contactInfo';
 
 const SECTIONS = [
   { id: 'dieu-1', title: '1. Giới thiệu & Phạm vi áp dụng' },
@@ -198,8 +199,8 @@ export default function TermsPage() {
                 Nếu bạn có bất kỳ câu hỏi nào về Điều khoản dịch vụ hoặc muốn khiếu nại về bản quyền nội dung trên CulinShare, vui lòng liên hệ với chúng tôi qua:
               </p>
               <div className="bg-stone-50 rounded-2xl p-4 border border-stone-200/80 text-xs space-y-1.5">
-                <p>📧 <strong>Email hỗ trợ pháp lý:</strong> <a href="mailto:support@culinshare.com" className="text-primary hover:underline">support@culinshare.com</a></p>
-                <p>📞 <strong>Hotline:</strong> 1900 6868 (08:00 – 20:00 hàng ngày)</p>
+                <p>📧 <strong>Email liên hệ:</strong> <a href={`mailto:${CONTACT_INFO.email}`} className="text-primary hover:underline">{CONTACT_INFO.email}</a></p>
+                <p>📞 <strong>Điện thoại:</strong> <a href={CONTACT_INFO.phoneHref} className="text-primary hover:underline">{CONTACT_INFO.phone}</a></p>
                 <p>📝 <strong>Biểu mẫu phản hồi:</strong> <Link to="/contact" className="text-primary font-medium hover:underline">Trang liên hệ CulinShare</Link></p>
               </div>
             </section>
