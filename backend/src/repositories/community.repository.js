@@ -55,15 +55,15 @@ class CommunityRepository {
         try {
             await connection.beginTransaction();
             if (recipeIds.length) {
-                const [recipes] = await connection.query(`SELECT id FROM recipes WHERE status = 'published' AND id IN (${recipeIds.map(() => '?').join(',')}) FOR SHARE`, recipeIds);
+                const [recipes] = await connection.query(`SELECT id FROM recipes WHERE status = 'published' AND id IN (${recipeIds.map(() => '?').join(',')}) FOR UPDATE`, recipeIds);
                 if (recipes.length !== recipeIds.length) throw Object.assign(new Error('Một công thức đã bị xóa hoặc chưa xuất bản.'), { statusCode: 400 });
             }
             if (details.topic_slug) {
-                const [rows] = await connection.query('SELECT slug FROM community_topics WHERE slug = ? FOR SHARE', [details.topic_slug]);
+                const [rows] = await connection.query('SELECT slug FROM community_topics WHERE slug = ? FOR UPDATE', [details.topic_slug]);
                 if (!rows.length) throw Object.assign(new Error('Nhóm cộng đồng không tồn tại.'), { statusCode: 400 });
             }
             if (details.challenge_id) {
-                const [rows] = await connection.query("SELECT id FROM community_challenges WHERE id=? AND status='published' AND starts_at<=UTC_TIMESTAMP() AND ends_at>UTC_TIMESTAMP() FOR SHARE", [details.challenge_id]);
+                const [rows] = await connection.query("SELECT id FROM community_challenges WHERE id=? AND status='published' AND starts_at<=UTC_TIMESTAMP() AND ends_at>UTC_TIMESTAMP() FOR UPDATE", [details.challenge_id]);
                 if (!rows.length) throw Object.assign(new Error('Thử thách không còn mở.'), { statusCode: 400 });
                 await connection.query('INSERT IGNORE INTO community_challenge_participants(challenge_id,user_id) VALUES(?,?)', [details.challenge_id,userId]);
             }
@@ -127,7 +127,7 @@ class CommunityRepository {
         const connection = await pool.getConnection();
         try {
             await connection.beginTransaction();
-            const [rows] = await connection.query(`SELECT id FROM ${table} WHERE id=? AND status='published' AND ends_at>UTC_TIMESTAMP() ${challenge ? 'AND starts_at<=UTC_TIMESTAMP()' : ''} FOR SHARE`, [targetId]);
+            const [rows] = await connection.query(`SELECT id FROM ${table} WHERE id=? AND status='published' AND ends_at>UTC_TIMESTAMP() ${challenge ? 'AND starts_at<=UTC_TIMESTAMP()' : ''} FOR UPDATE`, [targetId]);
             if (!rows.length) throw Object.assign(new Error('Nội dung không còn mở đăng ký.'), { statusCode: 400 });
             if (join) await connection.query(`INSERT IGNORE INTO ${mapping}(${column},user_id) VALUES(?,?)`, [targetId,userId]);
             else await connection.query(`DELETE FROM ${mapping} WHERE ${column}=? AND user_id=?`, [targetId,userId]);
