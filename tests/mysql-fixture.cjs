@@ -26,7 +26,8 @@ async function start(t) {
       if (daemon.exitCode === null) { daemon.kill(); await once(daemon, 'exit') }
     }
     if (path.dirname(dir) === path.resolve(os.tmpdir()) && /^culin-ci-\w+$/.test(path.basename(dir))) {
-      fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 })
+      // Windows can keep the data directory locked briefly after mysqld exits.
+      await fs.promises.rm(dir, { recursive: true, force: true, maxRetries: 12, retryDelay: 200 })
     }
   })
   const args = ['--no-defaults', '--datadir=' + path.join(dir,'data'), '--console']
