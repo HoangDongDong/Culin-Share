@@ -1,8 +1,13 @@
 import axios from 'axios'
 import toast from 'react-hot-toast'
+import { sessionRequest } from './sessionApi'
 
 let onAuthExpired = () => {}
+let onAuthRenewed = () => {}
+let renewal = null
+let lastRenewal = null
 export const setAuthExpiredHandler = (handler) => { onAuthExpired = handler }
+export const setAuthRenewedHandler = (handler) => { onAuthRenewed = handler }
 
 const isAuthRequest = (url = '') =>
   /\/(?:login|register|verify-otp|auth\/(?:google|forgot-password|reset-password))\/?$/.test(url.split('?')[0])
@@ -18,6 +23,9 @@ const api = axios.create({
 api.interceptors.request.use((config) => {
   if (typeof window !== 'undefined') {
     const token = window.localStorage.getItem('token')
+    if (config.sessionRetried && config.sessionRetryToken !== token) {
+      throw new Error('Phiên đăng nhập đã thay đổi. Vui lòng thực hiện lại thao tác.')
+    }
     if (token && !isAuthRequest(config.url)) {
       config.headers.Authorization = `Bearer ${token}`
     }
@@ -28,10 +36,39 @@ api.interceptors.request.use((config) => {
 // Tự động xử lý lỗi 401 (Unauthorized / Token hết hạn)
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
     if (error.response?.status === 401 && !isAuthRequest(error.config?.url)) {
       if (typeof window !== 'undefined') {
         const token = window.localStorage.getItem('token')
+        const sentToken = error.config?.headers?.Authorization
+        if (token && !error.config?.sessionRetried && error.response.data?.code === 'ACCESS_TOKEN_EXPIRED' &&
+            window.localStorage.getItem('renewableSession') === '1') {
+          if (lastRenewal?.previous === sentToken && lastRenewal.token === token) {
+            return api({ ...error.config, sessionRetried: true, sessionRetryToken: token })
+          }
+          if (sentToken === `Bearer ${token}`) {
+            if (!renewal || renewal.previous !== sentToken) {
+              const request = (async () => {
+                const response = await sessionRequest('refresh', sentToken)
+                if (response.status === 401) return false
+                if (!response.ok) throw new Error('Chưa thể gia hạn phiên đăng nhập.')
+                const { token: renewedToken } = await response.json()
+                if (typeof renewedToken !== 'string' || !renewedToken) throw new Error('Mã truy cập mới không hợp lệ.')
+                if (window.localStorage.getItem('token') !== token) return false
+                window.localStorage.setItem('token', renewedToken)
+                lastRenewal = { previous: sentToken, token: renewedToken }
+                onAuthRenewed(renewedToken)
+                return renewedToken
+              })()
+              renewal = { previous: sentToken, request }
+              const clear = () => { if (renewal?.request === request) renewal = null }
+              request.then(clear, clear)
+            }
+            const renewedToken = await renewal.request
+            if (renewedToken) return api({ ...error.config, sessionRetried: true, sessionRetryToken: renewedToken })
+            if (window.localStorage.getItem('token') !== token) throw error
+          }
+        }
         // Ignore failures from requests belonging to an older session.
         if (!token || error.config?.headers?.Authorization !== `Bearer ${token}`) {
           return Promise.reject(error)
@@ -42,6 +79,7 @@ api.interceptors.response.use(
         window.localStorage.removeItem('fridgeItems')
         window.localStorage.removeItem('fridgeSuggestions')
         window.localStorage.removeItem('fridgeShoppingList')
+        window.localStorage.removeItem('renewableSession')
         onAuthExpired()
         
         // Hiển thị thông báo đẹp mắt bằng react-hot-toast

@@ -1,12 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSelector } from "react-redux";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
-const AuthPromptContext = createContext(null);
-
-export function useRequireLogin() {
-  return useContext(AuthPromptContext);
-}
+import { AuthPromptContext, useRequireLogin } from "../hooks/useRequireLogin";
 
 export function AuthPromptProvider({ children }) {
   const location = useLocation();

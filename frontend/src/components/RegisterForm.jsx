@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
@@ -30,12 +30,6 @@ const RegisterForm = () => {
     return form.confirmPassword && form.password !== form.confirmPassword;
   }, [form.confirmPassword, form.password]);
 
-  useEffect(() => {
-    if (error) {
-      setClientError("");
-    }
-  }, [error]);
-
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
     setForm((prev) => ({
@@ -64,6 +58,7 @@ const RegisterForm = () => {
       return;
     }
 
+    setClientError("");
     dispatch(resetAuthState());
     dispatch(
       registerAccount({

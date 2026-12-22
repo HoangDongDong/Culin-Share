@@ -1,0 +1,45 @@
+{
+  "name": "CulinShare / CI & deployment checks",
+  "frontend": "https://bepnhaminh.page",
+  "backend": "https://culin-share-backend.vercel.app",
+  "localBuildRecipes": 2,
+  "timeoutSec": 18,
+  "stages": [
+    [
+      "snapshot",
+      "Xác định mã nguồn và cấu hình"
+    ],
+    [
+      "dependencies",
+      "Cài thư viện theo tệp khóa"
+    ],
+    [
+      "lint",
+      "Kiểm tra mã bằng ESLint"
+    ],
+    [
+      "tests",
+      "Chạy kiểm thử Node.js"
+    ],
+    [
+      "coverage",
+      "Độ phủ dòng backend và bốn nhóm nghiệp vụ trên 70%"
+    ],
+    [
+      "build",
+      "Biên dịch Vite và tạo trang SEO"
+    ],
+    [
+      "artifacts",
+      "Xác minh sản phẩm biên dịch"
+    ],
+    [
+      "smoke",
+      "Chạy thử frontend và backend cục bộ"
+    ],
+    [
+      "live",
+      "Kiểm tra môi trường công khai"
+    ]
+  ]
+}

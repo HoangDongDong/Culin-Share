@@ -22,7 +22,7 @@ class AdminController {
                 try {
                     // Cột cuisine_preferences được lưu dưới dạng JSON string
                     prefs = JSON.parse(row.cuisine_preferences);
-                } catch (e) {
+                } catch {
                     // Nếu lỗi parse, thử split bằng dấu phẩy
                     if (typeof row.cuisine_preferences === 'string') {
                         prefs = row.cuisine_preferences.split(',').map(p => p.trim());

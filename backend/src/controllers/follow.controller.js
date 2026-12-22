@@ -7,11 +7,11 @@ class FollowController {
         try {
             const { id: followingId } = req.params;
             const followerId = req.user.id;
-            const result = await followService.followUser(followerId, followingId);
+            const { created, ...result } = await followService.followUser(followerId, followingId);
 
             // Gửi thông báo realtime tới người được follow
             try {
-                const follower = await userRepository.findById(followerId);
+                const follower = created && await userRepository.findById(followerId);
                 if (follower) {
                     await notificationService.createAndNotify({
                         userId: parseInt(followingId),

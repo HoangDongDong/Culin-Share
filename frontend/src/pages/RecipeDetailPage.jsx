@@ -1,4 +1,4 @@
-import { useRequireLogin } from "../components/AuthPrompt";
+import { useRequireLogin } from "../hooks/useRequireLogin";
 import { useState, useEffect } from "react";
 import { useLocation, useParams, useNavigate, Link } from "react-router-dom";
 import { useSelector } from "react-redux";
@@ -16,7 +16,6 @@ import {
   submitCommentApi,
   saveRecipeApi,
   unsaveRecipeApi,
-  updateSavedCollectionApi,
   checkSavedStatusApi,
   followUserApi,
   unfollowUserApi,
@@ -27,6 +26,10 @@ import {
 
 const RecipeDetailPage = () => {
   const { id } = useParams();
+  return <RecipeDetails key={id} id={id} />;
+};
+
+const RecipeDetails = ({ id }) => {
   const navigate = useNavigate();
   const { pathname, search, hash } = useLocation();
   const requireLogin = useRequireLogin();
@@ -99,34 +102,35 @@ const RecipeDetailPage = () => {
     navigate("/");
   };
 
-  const fetchRecipeDetails = async () => {
-    try {
-      setLoading(true);
-      setRecipe(null);
-      const data = await getRecipeByIdApi(id);
-      setRecipe(data);
-
-      if (token) {
-        const savedRes = await checkSavedStatusApi(id);
-        setIsSaved(savedRes.saved);
-        if (savedRes.collection) {
-          setSavedCollection(savedRes.collection);
-        }
-
-        if (data.author_id) {
-          const followRes = await checkFollowStatusApi(data.author_id);
-          setIsFollowed(followRes.followed);
-        }
-      }
-    } catch (err) {
-      console.error("Lỗi khi tải chi tiết công thức:", err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
-    fetchRecipeDetails();
+    let active = true;
+    async function loadRecipe() {
+      try {
+        const data = await getRecipeByIdApi(id);
+        if (!active) return;
+        setRecipe(data);
+        if (token) {
+          const saved = await checkSavedStatusApi(id);
+          if (!active) return;
+          setIsSaved(saved.saved);
+          setSavedCollection(saved.collection || "want_to_try");
+          if (data.author_id) {
+            const follow = await checkFollowStatusApi(data.author_id);
+            if (active) setIsFollowed(follow.followed);
+          }
+        } else {
+          setIsSaved(false);
+          setIsFollowed(false);
+          setSavedCollection("want_to_try");
+        }
+      } catch (err) {
+        if (active) console.error("Lỗi khi tải chi tiết công thức:", err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadRecipe();
+    return () => { active = false; };
   }, [id, token]);
 
   useEffect(() => {
@@ -384,9 +388,7 @@ const RecipeDetailPage = () => {
                   {recipe.ingredients && recipe.ingredients.map((ing, idx) => {
                     const isChecked = checkedIngredients.includes(idx);
                     const displayName = `${ing.quantity || ""} ${ing.unit || ""} ${ing.name}`.trim();
-                    const cooksnaps = recipe?.reviews?.filter(r => !!r.image_url) || [];
-
-  return (
+                    return (
                       <label key={ing.id || idx} className="flex items-center gap-3 cursor-pointer group">
                         <input
                           type="checkbox"

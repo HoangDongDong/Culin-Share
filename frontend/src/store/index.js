@@ -1,7 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit'
-import authReducer, { logoutAccount } from './authSlice'
+import authReducer, { logoutAccount, setRenewedToken } from './authSlice'
 import notificationReducer, { resetNotifications } from './notificationSlice'
-import { setAuthExpiredHandler } from '../services/api'
+import { setAuthExpiredHandler, setAuthRenewedHandler } from '../services/api'
 import { disconnectSocket } from '../services/socket'
 
 export const store = configureStore({
@@ -16,3 +16,4 @@ setAuthExpiredHandler(() => {
   store.dispatch(resetNotifications())
   disconnectSocket()
 })
+setAuthRenewedHandler(token => store.dispatch(setRenewedToken(token)))

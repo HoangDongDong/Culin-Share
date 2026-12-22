@@ -3,7 +3,7 @@ const writeOriginGuard=origins=>(req,res,next)=>{
         const origin=req.headers.origin;
         if((origin&&!origins.includes(origin))||req.headers['sec-fetch-site']==='cross-site'&&!origin)return res.status(403).json({success:false,message:'Nguồn gửi yêu cầu không được phép.'});
     }
-    // Authentication continues to require Authorization: Bearer; cookies are not credentials for API routes.
+    // Protected resources require a bearer token. Only the session endpoints read the renewal cookie.
     next();
 };
 const securityHeaders=(req,res,next)=>{

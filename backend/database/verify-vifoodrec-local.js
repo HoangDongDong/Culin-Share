@@ -29,7 +29,7 @@ async function main(){
         const prepared=await load(path.join(__dirname,'../.cache/vifoodrec'));
         const imageResults=JSON.parse(await fs.readFile(path.join(__dirname,'../.cache/vifoodrec/image-check.json'),'utf8')).results;
         const policy={status:'verified',imageResults};
-        const dry=await lockedImport(c,prepared,{apply:false,...policy});
+        await lockedImport(c,prepared,{apply:false,...policy});
         const [[prior]]=await c.query('SELECT COUNT(*) AS n FROM recipe_imports');
         if(!prior.n){
             // Simulate a transaction failure, then a committed checkpoint interruption.

@@ -1,10 +1,10 @@
 import { recipePath } from "../services/seo.mjs";
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
 import RecipeCard from "../components/RecipeCard";
-import { getSavedRecipesApi, updateSavedCollectionApi, unsaveRecipeApi } from "../services/recipeApi";
+import { getSavedRecipesApi, updateSavedCollectionApi } from "../services/recipeApi";
 
 const COLLECTIONS = [
   {
@@ -38,65 +38,41 @@ const COLLECTIONS = [
 ];
 
 const SavedRecipesPage = () => {
-  const navigate = useNavigate();
-  const [activeCollection, setActiveCollection] = useState("all");
-  const [savedRecipes, setSavedRecipes] = useState([]);
-  const [counts, setCounts] = useState({ total: 0, want_to_try: 0, quick_dinner: 0, cooked: 0 });
-  const [loading, setLoading] = useState(true);
+  // ProtectedPage handles authentication before mounting this page.
+  const [query, setQuery] = useState({ collection: "all" });
+  const [result, setResult] = useState(null);
   const [movingRecipeId, setMovingRecipeId] = useState(null);
-  const token = localStorage.getItem("accessToken") || localStorage.getItem("token") || localStorage.getItem("authToken");
-
-  const loadSavedRecipes = async (colKey = activeCollection) => {
-    try {
-      setLoading(true);
-      const res = await getSavedRecipesApi(colKey);
-      setSavedRecipes(res || []);
-      if (res.counts) {
-        setCounts(res.counts);
-      }
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const activeCollection = query.collection;
+  const savedRecipes = result?.recipes ?? [];
+  const counts = result?.counts ?? { total: 0, want_to_try: 0, quick_dinner: 0, cooked: 0 };
+  const loading = result?.query !== query;
+  const reload = () => setQuery(current => ({ ...current }));
 
   useEffect(() => {
-    if (!token) {
-      navigate("/login");
-      return;
-    }
-    loadSavedRecipes(activeCollection);
-  }, [navigate, token, activeCollection]);
+    let active = true;
+    getSavedRecipesApi(query.collection).then(recipes => {
+      if (active) setResult({ query, recipes, counts: recipes.counts });
+    }).catch(error => {
+      if (!active) return;
+      console.error(error);
+      setResult(previous => ({ query, recipes: [], counts: previous?.counts }));
+    });
+    return () => { active = false; };
+  }, [query]);
 
-  const handleSavedChange = (isSaved, recipe) => {
-    if (!isSaved) {
-      setSavedRecipes((current) => current.filter((item) => item.id !== recipe.id));
-      loadSavedRecipes(activeCollection);
-    }
+  const handleSavedChange = isSaved => {
+    if (!isSaved) reload();
   };
 
   const handleMoveCollection = async (recipeId, targetCol) => {
     try {
       setMovingRecipeId(recipeId);
       await updateSavedCollectionApi(recipeId, targetCol);
-      // Reload current tab
-      await loadSavedRecipes(activeCollection);
+      reload();
     } catch (err) {
       alert(err.message || "Không thể chuyển bộ sưu tập");
     } finally {
       setMovingRecipeId(null);
-    }
-  };
-
-  const handleRemoveRecipe = async (recipeId) => {
-    if (!window.confirm("Bỏ lưu công thức này khỏi bộ sưu tập?")) return;
-    try {
-      await unsaveRecipeApi(recipeId);
-      setSavedRecipes((current) => current.filter((item) => item.id !== recipeId));
-      loadSavedRecipes(activeCollection);
-    } catch (err) {
-      alert(err.message || "Không thể hủy lưu");
     }
   };
 
@@ -139,7 +115,7 @@ const SavedRecipesPage = () => {
               <button
                 key={col.key}
                 type="button"
-                onClick={() => setActiveCollection(col.key)}
+                onClick={() => setQuery({ collection: col.key })}
                 className={`p-4 rounded-2xl border text-left transition-all relative overflow-hidden group ${
                   isActive
                     ? "bg-surface-container-lowest border-primary shadow-soft ring-2 ring-primary/20"

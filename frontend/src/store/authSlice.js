@@ -1,6 +1,7 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit'
 import api from '../services/api'
 import { loginApi, updateProfileApi, uploadAvatarApi } from '../services/authApi'
+import { sessionRequest } from '../services/sessionApi'
 
 // AsyncThunk Đăng ký tài khoản
 export const registerAccount = createAsyncThunk(
@@ -31,13 +32,15 @@ export const registerAccount = createAsyncThunk(
 // AsyncThunk Đăng nhập tài khoản
 export const loginAccount = createAsyncThunk(
   'auth/loginAccount',
-  async ({ username, password }, { rejectWithValue }) => {
+  async ({ username, password, remember }, { rejectWithValue }) => {
     try {
-      const response = await loginApi(username, password)
+      const response = await loginApi(username, password, remember)
       if (response?.success && response?.data) {
         // Lưu vào localStorage
         localStorage.setItem('token', response.data.token)
         localStorage.setItem('user', JSON.stringify(response.data.user))
+        if (response.data.renewable) localStorage.setItem('renewableSession', '1')
+        else localStorage.removeItem('renewableSession')
         localStorage.removeItem('fridgeItems')
         localStorage.removeItem('fridgeSuggestions')
         localStorage.removeItem('fridgeShoppingList')
@@ -146,6 +149,10 @@ const authSlice = createSlice({
       localStorage.removeItem('fridgeItems')
       localStorage.removeItem('fridgeSuggestions')
       localStorage.removeItem('fridgeShoppingList')
+      localStorage.removeItem('renewableSession')
+    },
+    setRenewedToken(state, action) {
+      state.token = action.payload
     },
     setGoogleAuth(state, action) {
       state.status = 'succeeded';
@@ -154,6 +161,8 @@ const authSlice = createSlice({
       state.result = action.payload;
       localStorage.setItem('token', action.payload.token);
       localStorage.setItem('user', JSON.stringify(action.payload.user));
+      if (action.payload.renewable) localStorage.setItem('renewableSession', '1');
+      else localStorage.removeItem('renewableSession');
       localStorage.removeItem('fridgeItems');
       localStorage.removeItem('fridgeSuggestions');
       localStorage.removeItem('fridgeShoppingList');
@@ -218,5 +227,13 @@ const authSlice = createSlice({
   },
 })
 
-export const { clearAuthError, resetAuthState, logoutAccount, setGoogleAuth } = authSlice.actions
+export const { clearAuthError, resetAuthState, logoutAccount, setGoogleAuth, setRenewedToken } = authSlice.actions
+
+export const signOut = () => async dispatch => {
+  if (localStorage.getItem('renewableSession') === '1') {
+    const response = await sessionRequest('logout')
+    if (!response.ok) throw new Error('Chưa thể kết thúc phiên đăng nhập. Vui lòng thử lại.')
+  }
+  dispatch(logoutAccount())
+}
 export default authSlice.reducer

@@ -18,7 +18,7 @@ const parseCuisinePreferences = (value) => {
         if (Array.isArray(parsed)) {
             return parsed;
         }
-    } catch (error) {
+    } catch {
         // Ignore JSON parse errors and fall back to raw string
     }
     return trimmed;

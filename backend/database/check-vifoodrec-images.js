@@ -2,7 +2,14 @@ const fs=require('node:fs/promises'),path=require('node:path');
 const {load}=require('./import-vifoodrec');
 async function main(){
     const cache=path.join(__dirname,'../.cache/vifoodrec'),file=path.join(cache,'image-check.json');
-    const {records}=await load(cache);let results={};try{results=JSON.parse(await fs.readFile(file,'utf8')).results||{};}catch{}
+    const {records}=await load(cache);
+    let results={};
+    try {
+        results=JSON.parse(await fs.readFile(file,'utf8')).results||{};
+    } catch (error) {
+        // A missing checkpoint is expected on the first run.
+        if (error.code !== 'ENOENT') throw error;
+    }
     const urls=[...new Set(records.map(row=>row.image))];const failures=new Map();let checked=0;
     for(let start=0;start<urls.length;start+=6){
         await Promise.all(urls.slice(start,start+6).map(async url=>{

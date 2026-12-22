@@ -42,7 +42,7 @@ class NotificationService {
 
             // Emit realtime tới user đích
             if (notification) {
-                emitToUser(userId, 'new_notification', notification);
+                await emitToUser(userId, 'new_notification', notification);
             }
 
             return notification;

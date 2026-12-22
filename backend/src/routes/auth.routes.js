@@ -50,6 +50,22 @@ router.post("/login", loginLimiter, validateLogin, AuthController.login);
  */
 router.post("/auth/google", AuthController.googleLogin);
 
+const sessions = require('../services/session.service');
+const sessionAction = action => async (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  if (req.headers['x-culin-session'] !== '1') return res.sendStatus(403);
+  try {
+    return res.json(await action(req, res));
+  } catch (error) {
+    return next(error);
+  }
+};
+router.post('/auth/refresh', sessionAction(async (req, res) => ({ token: await sessions.refresh(req, res) })));
+router.post('/auth/logout', sessionAction(async (req, res) => {
+  await sessions.revoke(req, res);
+  return { success: true };
+}));
+
 /**
  * POST /api/register
  * Middlewares: Rate Limit -> Input Validation -> Controller

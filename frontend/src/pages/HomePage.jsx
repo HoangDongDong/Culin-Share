@@ -1,5 +1,6 @@
 import { recipePath } from "../services/seo.mjs";
-import { AuthLink, useRequireLogin } from "../components/AuthPrompt";
+import { AuthLink } from "../components/AuthPrompt";
+import { useRequireLogin } from "../hooks/useRequireLogin";
 import SearchSuggestions from '../components/SearchSuggestions';
 import { useState, useEffect, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";

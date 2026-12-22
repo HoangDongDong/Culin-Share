@@ -3,7 +3,6 @@ const commentRepository = require('../repositories/comment.repository');
 const reviewRepository = require('../repositories/review.repository');
 const followService = require('./follow.service');
 const notificationService = require('./notification.service');
-const userRepository = require('../repositories/user.repository');
 
 const {id:validId,validateUrls,parseRecipeSteps}=require('./resourceSecurity');
 const {cleanRecipeContent}=require('./foodText');
@@ -148,8 +147,6 @@ class RecipeService {
 
         // Phát thông báo cho followers của đầu bếp
         try {
-            const author = await userRepository.findById(authorId);
-            const authorName = author?.full_name || author?.username || 'Đầu bếp';
             const followers = await followService.getFollowers(authorId);
 
             for (const follower of followers) {

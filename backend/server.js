@@ -124,6 +124,7 @@ app.get('/', (req, res) => {
 // GLOBAL ERROR HANDLER
 // ========================
 app.use((err, req, res, next) => {
+    if (res.headersSent) return next(err);
     console.error('❌ Unhandled Error:', err.message);
     console.error(err.stack);
 

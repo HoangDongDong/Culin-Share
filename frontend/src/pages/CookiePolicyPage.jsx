@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import Header from '../components/Header';
@@ -43,23 +43,15 @@ const COOKIE_LIST = [
 ];
 
 export default function CookiePolicyPage() {
-  const [preferences, setPreferences] = useState({
-    essential: true, // Always true
-    functional: true,
-    analytics: true
-  });
-
-  useEffect(() => {
+  const [preferences, setPreferences] = useState(() => {
+    const defaults = { essential: true, functional: true, analytics: true };
     try {
-      const saved = localStorage.getItem('culinshare_cookie_consent');
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        setPreferences(prev => ({ ...prev, ...parsed, essential: true }));
-      }
+      const saved = JSON.parse(localStorage.getItem('culinshare_cookie_consent'));
+      return { ...defaults, ...saved, essential: true };
     } catch {
-      // ignore
+      return defaults;
     }
-  }, []);
+  });
 
   const handleToggle = (key) => {
     if (key === 'essential') return; // Cannot toggle essential

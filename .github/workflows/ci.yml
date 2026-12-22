@@ -1,0 +1,64 @@
+name: CulinShare CI
+
+on:
+  push:
+    branches: [main, 'codex/kiem-thu-06']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test, coverage and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      MYSQLD_BIN: /usr/sbin/mysqld
+      TZ: Asia/Ho_Chi_Minh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.15.0
+      - name: Check runtime
+        run: |
+          python3 --version
+          google-chrome --version
+          "$MYSQLD_BIN" --version
+      - name: Run CulinShare pipeline with isolated MySQL
+        run: python3 tests/ci/pipeline.py "$RUNNER_TEMP/evidence"
+      - name: Publish job summary
+        if: always()
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          from pathlib import Path
+          import json, os
+          folder = Path(os.environ['RUNNER_TEMP']) / 'evidence'
+          for path in folder.glob('pipeline-*.json'):
+              run = json.loads(path.read_bytes())
+              print('## CulinShare ·', run['result'])
+              print('| Stage | Status | Seconds |\n|---|---|---:|')
+              for step in run['stages']:
+                  print('|', step['id'], '|', step['status'], '|', step['seconds'], '|')
+          if (folder/'tests.json').exists():
+              t = json.loads((folder/'tests.json').read_bytes())
+              print(f"\n**Tests** {t['pass']}/{t['tests']} passed · {t['fail']} failed · {t['skipped']} skipped")
+          if (folder/'groups.json').exists():
+              groups = json.loads((folder/'groups.json').read_bytes())
+              print('\n| Module | Lines | Coverage |\n|---|---:|---:|')
+              for name, group in groups.items():
+                  v = group['lines']
+                  print(f"| {name} | {v['covered']}/{v['total']} | {v['percent']}% |")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: culinshare-${{ github.run_id }}-${{ github.run_attempt }}
+          retention-days: 14
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: warn

@@ -1,17 +1,18 @@
 import api from "./api";
+import { sessionRequestOptions } from "./sessionApi";
 
-export const loginApi = async (username, password) => {
+export const loginApi = async (username, password, remember) => {
   try {
-    const response = await api.post("/api/login", { username, password });
+    const response = await api.post("/api/login", { username, password, remember }, sessionRequestOptions);
     return response.data;
   } catch (error) {
     throw error.response?.data || error.message;
   }
 };
 
-export const googleLoginApi = async (idToken) => {
+export const googleLoginApi = async (idToken, remember = false) => {
   try {
-    const response = await api.post("/api/auth/google", { idToken });
+    const response = await api.post("/api/auth/google", { idToken, remember }, sessionRequestOptions);
     return response.data;
   } catch (error) {
     throw error.response?.data || error.message;

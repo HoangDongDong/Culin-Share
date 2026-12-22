@@ -66,6 +66,7 @@ class UserService {
         // Bước 5: Trả về token và user DTO
         return {
             token,
+            passwordHash: user.password_hash,
             user: toUserDTO(user)
         };
     }
@@ -304,13 +305,6 @@ class UserService {
             return normalized.toLowerCase();
         };
 
-        const normalizeUrl = (value) => {
-            const normalized = normalizeString(value);
-            if (normalized === undefined || normalized === null) return normalized;
-            if (typeof normalized !== 'string') return normalized;
-            return normalized;
-        };
-
         const normalizePhone = (value) => {
             const normalized = normalizeString(value);
             if (normalized === undefined || normalized === null) return normalized;
@@ -357,12 +351,12 @@ class UserService {
         // Bước 2: Merge dữ liệu (giữ giá trị cũ nếu không gửi mới)
         const updateData = {
             full_name: mergeField(normalizeString(data.full_name), user.full_name),
-            avatar_url: mergeField(normalizeUrl(data.avatar_url), user.avatar_url),
+            avatar_url: mergeField(normalizeString(data.avatar_url), user.avatar_url),
             email: mergeField(nextEmail, user.email),
             phone: mergeField(normalizePhone(data.phone), user.phone),
             address: mergeField(normalizeString(data.address), user.address),
             bio: mergeField(normalizeString(data.bio), user.bio),
-            facebook_url: mergeField(normalizeUrl(data.facebook_url), user.facebook_url),
+            facebook_url: mergeField(normalizeString(data.facebook_url), user.facebook_url),
             instagram_username: mergeField(normalizeString(data.instagram_username), user.instagram_username),
             cuisine_preferences: mergeField(
                 normalizeCuisinePreferences(data.cuisine_preferences),
@@ -544,6 +538,7 @@ class UserService {
 
             return {
                 token,
+                passwordHash: user.password_hash,
                 user: toUserDTO(user)
             };
         } catch (error) {

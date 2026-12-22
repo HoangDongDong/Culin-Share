@@ -10,6 +10,7 @@
 
 const { Server } = require('socket.io');
 const JWTService = require('../services/jwt.service');
+const sessions = require('../services/session.service');
 
 let io = null;
 
@@ -32,18 +33,19 @@ const initSocket = (httpServer) => {
     // ========================
     // MIDDLEWARE: Xác thực JWT
     // ========================
-    io.use((socket, next) => {
+    io.use(async (socket, next) => {
         try {
             const token = socket.handshake.auth?.token;
             if (!token) {
                 return next(new Error('Authentication error - Token không tồn tại'));
             }
 
-            const decoded = JWTService.verifyToken(token);
+            const decoded = await sessions.verifyAccess(JWTService.verifyToken(token));
+            socket.sessionClaims = decoded;
             socket.userId = decoded.id;
             socket.userRole = decoded.role;
             next();
-        } catch (error) {
+        } catch {
             next(new Error('Authentication error - Token không hợp lệ'));
         }
     });
@@ -101,10 +103,25 @@ const getIO = () => {
  * @param {string} event
  * @param {object} data
  */
-const emitToUser = (userId, event, data) => {
-    if (io) {
-        io.to(`user_${userId}`).emit(event, data);
-    }
+const emitToUser = async (userId, event, data) => {
+    if (!io) return;
+    const sockets = await io.in(`user_${userId}`).fetchSockets();
+    await Promise.all(sockets.map(async socket => {
+        const claims = socket.sessionClaims;
+        if (claims.sid) {
+            try {
+                if (claims.exp <= Math.floor(Date.now() / 1000)) {
+                    socket.disconnect(true);
+                    return;
+                }
+                await sessions.verifyAccess(claims);
+            } catch (error) {
+                if (error.statusCode === 401) socket.disconnect(true);
+                return;
+            }
+        }
+        socket.emit(event, data);
+    }));
 };
 
 /**

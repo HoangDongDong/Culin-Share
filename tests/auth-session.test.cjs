@@ -4,19 +4,27 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-function loadApi() {
+function loadApi(sessionRequest) {
   const storage = new Map([['token', 'current-token'], ['user', '{}'], ['fridgeItems', '[]'],
     ['fridgeSuggestions', '[{"name":"Món riêng tư"}]'], ['fridgeShoppingList', '["Gà"]']]);
   const redirects = [];
   let requestHandler, rejectHandler, expired = 0;
+  const retries = [];
+  const client = config => {
+    const request = requestHandler(config);
+    retries.push(request);
+    return Promise.resolve(request);
+  };
+  client.interceptors = {
+    request: { use: handler => { requestHandler = handler; } },
+    response: { use: (_, handler) => { rejectHandler = handler; } },
+  };
   const context = {
-    axios: { create: () => ({ interceptors: {
-      request: { use: handler => { requestHandler = handler; } },
-      response: { use: (_, handler) => { rejectHandler = handler; } },
-    } }) },
+    axios: { create: () => client },
+    sessionRequest,
     toast: { error() {} },
     window: {
-      localStorage: { getItem: key => storage.get(key), removeItem: key => storage.delete(key) },
+      localStorage: { getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key) },
       location: { replace: url => redirects.push(url) },
     },
     Promise,
@@ -28,9 +36,29 @@ function loadApi() {
     .replaceAll('export const ', 'const ')
     .replace('export default api', '');
   vm.runInNewContext(`${source}\nsetAuthExpiredHandler(() => onExpired());`, { ...context, onExpired: () => { expired++; } });
-  return { storage, redirects, request: config => requestHandler(config),
+  return { storage, redirects, retries, request: config => requestHandler(config),
     reject: error => rejectHandler(error), expired: () => expired };
 }
+
+test('concurrent expired requests share one renewal and retry with the new token', async () => {
+  let renewals = 0;
+  const api = loadApi(async (action, authorization) => {
+    renewals++;
+    assert.equal(action, 'refresh');
+    assert.equal(authorization, 'Bearer current-token');
+    return { ok: true, status: 200, json: async () => ({ token: 'renewed-token' }) };
+  });
+  api.storage.set('renewableSession', '1');
+  const expired = url => ({
+    config: api.request({ url, headers: {} }),
+    response: { status: 401, data: { code: 'ACCESS_TOKEN_EXPIRED' } },
+  });
+  await Promise.all([api.reject(expired('/api/recipes')), api.reject(expired('/api/ai/fridge-suggest'))]);
+  assert.equal(renewals, 1);
+  assert.equal(api.retries.length, 2);
+  assert.ok(api.retries.every(config => config.headers.Authorization === 'Bearer renewed-token'));
+  assert.deepEqual(api.redirects, []);
+});
 
 test('failed login preserves the current session and does not reload the page', async () => {
   const api = loadApi();

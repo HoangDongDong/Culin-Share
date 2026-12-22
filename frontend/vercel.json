@@ -9,6 +9,10 @@
     }
   ],
   "rewrites": [
+    { "source": "/api/login", "destination": "https://culin-share-backend.vercel.app/api/login" },
+    { "source": "/api/auth/google", "destination": "https://culin-share-backend.vercel.app/api/auth/google" },
+    { "source": "/api/auth/refresh", "destination": "https://culin-share-backend.vercel.app/api/auth/refresh" },
+    { "source": "/api/auth/logout", "destination": "https://culin-share-backend.vercel.app/api/auth/logout" },
     { "source": "/sitemap.xml", "destination": "https://culin-share-backend.vercel.app/api/seo/sitemap.xml" },
     { "source": "/(.*)", "destination": "/spa.html" }
   ]

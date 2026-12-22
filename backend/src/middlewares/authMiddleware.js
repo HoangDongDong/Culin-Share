@@ -10,6 +10,7 @@
  */
 
 const JWTService = require('../services/jwt.service');
+const sessions = require('../services/session.service');
 
 /**
  * Middleware xác thực JWT Token
@@ -21,7 +22,7 @@ const JWTService = require('../services/jwt.service');
  * 4. Nếu token không hợp lệ hoặc hết hạn -> trả về 401
  * 5. Nếu hợp lệ -> gắn payload (id, role) vào req.user -> next()
  */
-const verifyToken = (req, res, next) => {
+const verifyToken = async (req, res, next) => {
     try {
         // Bước 1: Lấy Authorization header
         const authHeader = req.headers['authorization'];
@@ -46,7 +47,7 @@ const verifyToken = (req, res, next) => {
         }
 
         // Bước 4: Verify và decode token
-        const decoded = JWTService.verifyToken(token);
+        const decoded = await sessions.verifyAccess(JWTService.verifyToken(token));
 
         // Bước 5: Gắn payload vào req.user để các handler tiếp theo sử dụng
         req.user = {
@@ -61,11 +62,13 @@ const verifyToken = (req, res, next) => {
         if (error.name === 'TokenExpiredError') {
             return res.status(401).json({
                 success: false,
+                code: 'ACCESS_TOKEN_EXPIRED',
                 message: 'Unauthorized - Token đã hết hạn. Vui lòng đăng nhập lại.'
             });
         }
 
-        // Token không hợp lệ (sai signature, malformed, ...)
+        if (error.statusCode !== 401 && !['JsonWebTokenError', 'NotBeforeError'].includes(error.name)) return next(error);
+        // Token hoặc phiên không hợp lệ
         return res.status(401).json({
             success: false,
             message: 'Unauthorized - Token không hợp lệ.'

@@ -2,13 +2,24 @@ const followRepository = require('../repositories/follow.repository');
 
 class FollowService {
     async followUser(followerId, followingId) {
-        if (followerId === parseInt(followingId)) {
+        const target = Number(followingId);
+        if (!Number.isSafeInteger(target) || target < 1 || !/^\d+$/.test(String(followingId))) {
+            const error = new Error('Mã tác giả không hợp lệ');
+            error.statusCode = 400;
+            throw error;
+        }
+        if (Number(followerId) === target) {
             const error = new Error('Bạn không thể theo dõi chính mình');
             error.statusCode = 400;
             throw error;
         }
-        await followRepository.create(followerId, followingId);
-        return { followed: true };
+        const status = await followRepository.create(followerId, target);
+        if (status === 'missing') {
+            const error = new Error('Không tìm thấy tác giả');
+            error.statusCode = 404;
+            throw error;
+        }
+        return { followed: true, created: status === 'created' };
     }
 
     async unfollowUser(followerId, followingId) {

@@ -14,7 +14,8 @@ import { useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { connectSocket, disconnectSocket, getSocket } from '../services/socket';
 import { addRealtimeNotification, fetchUnreadCount } from '../store/notificationSlice';
-import ToastNotification, { showNotificationToast } from './ToastNotification';
+import ToastNotification from './ToastNotification';
+import { showNotificationToast } from './showNotificationToast';
 
 const SocketProvider = ({ children }) => {
     const dispatch = useDispatch();

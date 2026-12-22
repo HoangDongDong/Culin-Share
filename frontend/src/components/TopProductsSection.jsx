@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getTopProductsApi } from "../services/productApi";
 
@@ -71,11 +71,6 @@ const TopProductsSection = () => {
       active = false;
     };
   }, [page, type]);
-
-  const headerText = useMemo(() => {
-    const current = typeOptions.find((option) => option.key === type);
-    return current?.description || "Danh sach cong thuc noi bat";
-  }, [type]);
 
   const totalPages = pagination?.totalPages || 0;
   const canPrev = page > 1;

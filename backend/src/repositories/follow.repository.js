@@ -2,11 +2,16 @@ const pool = require('../config/database');
 
 class FollowRepository {
     async create(followerId, followingId) {
-        const [result] = await pool.query(
-            'INSERT IGNORE INTO follows (follower_id, following_id) VALUES (?, ?)',
-            [followerId, followingId]
-        );
-        return result.insertId;
+        try {
+            const [result] = await pool.execute(
+                'INSERT INTO follows (follower_id, following_id) SELECT ?, id FROM users WHERE id = ?',
+                [followerId, followingId]
+            );
+            return result.affectedRows === 1 ? 'created' : 'missing';
+        } catch (error) {
+            if (error.code === 'ER_DUP_ENTRY') return 'existing';
+            throw error;
+        }
     }
 
     async delete(followerId, followingId) {

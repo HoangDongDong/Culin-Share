@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import Header from "../components/Header";
 import Footer from "../components/Footer";
-import { logoutAccount, uploadUserAvatar } from "../store/authSlice";
+import { signOut, uploadUserAvatar } from "../store/authSlice";
 import { getProfileApi, updateProfileApi } from "../services/authApi";
 import { getImageUrl } from "../services/api";
 import { updateHealthStatsApi, changePasswordApi } from "../services/recipeApi";
@@ -70,8 +70,13 @@ const ProfilePage = () => {
     fetchProfile();
   }, [dispatch]);
 
-  const handleLogout = () => {
-    dispatch(logoutAccount());
+  const handleLogout = async () => {
+    try {
+      await dispatch(signOut());
+    } catch {
+      window.alert("Chưa thể đăng xuất. Vui lòng thử lại.");
+      return;
+    }
     navigate("/login");
   };
 

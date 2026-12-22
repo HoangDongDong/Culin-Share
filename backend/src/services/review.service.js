@@ -32,7 +32,7 @@ class ReviewService {
         // tự động đánh dấu món ăn này vào bộ sưu tập "Món đã nấu" (cooked) của họ
         try {
             await savedRecipeRepository.create(userId, recipeId, 'cooked');
-        } catch (e) {
+        } catch {
             // Không ảnh hưởng đến luồng chính nếu lỗi
         }
 

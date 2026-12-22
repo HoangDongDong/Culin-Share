@@ -15,7 +15,10 @@ function args(argv){
 async function load(cache,{download=false}={}){
     await fs.mkdir(cache,{recursive:true});const inputs=[];
     for(const source of dataset.SOURCES){const file=path.join(cache,source.file);let bytes;
-        try{bytes=await fs.readFile(file);}catch(error){if(!download)throw Error('Thiếu CSV; chạy với --download');}
+        try{bytes=await fs.readFile(file);}catch(error){
+            if(!download) throw new Error('Thiếu CSV; chạy với --download', { cause: error });
+            if(error.code !== 'ENOENT') throw error;
+        }
         if(!bytes&&download){const url='https://raw.githubusercontent.com/QuocAn55/A-New-Dataset-and-Empirical-Evaluation-for-Vietnamese-Food-Recommendation-System/'+dataset.REVISION+'/'+source.remote.split('/').map(encodeURIComponent).join('/');const response=await fetch(url,{signal:AbortSignal.timeout(90000)});if(!response.ok)throw Error('Không tải được dataset HTTP '+response.status);bytes=Buffer.from(await response.arrayBuffer());if(dataset.hash(bytes)!==source.hash)throw Error('Checksum CSV không khớp');await fs.writeFile(file,bytes);}
         if(dataset.hash(bytes)!==source.hash)throw Error('Checksum CSV không khớp: '+source.file);
         inputs.push({source,rows:dataset.parseCsv(bytes.toString('utf8'))});

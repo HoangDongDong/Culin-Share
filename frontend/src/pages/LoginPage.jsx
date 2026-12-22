@@ -1,4 +1,5 @@
-import { useState, useEffect } from "react";
+import GoogleAuthButton from "../components/GoogleAuthButton";
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { loginAccount, setGoogleAuth } from "../store/authSlice";
@@ -23,7 +24,7 @@ const LoginPage = () => {
     setGoogleLoading(true);
     setMessage("");
     try {
-      const res = await googleLoginApi(idToken);
+      const res = await googleLoginApi(idToken, remember);
       if (res.success) {
         dispatch(setGoogleAuth(res.data));
         finishLogin();
@@ -36,25 +37,6 @@ const LoginPage = () => {
       setGoogleLoading(false);
     }
   };
-
-  useEffect(() => {
-    /* global google */
-    if (window.google) {
-      window.google.accounts.id.initialize({
-        client_id: "960329031361-pbovelgc2lpreue75l8gf89q4ebhku6b.apps.googleusercontent.com",
-        callback: handleGoogleLoginSuccess,
-      });
-      window.google.accounts.id.renderButton(
-        document.getElementById("google-login-btn"),
-        { 
-          theme: "outline", 
-          size: "large", 
-          width: Math.min(384,document.getElementById('google-login-btn')?.clientWidth||280), // matches max-width-md wrapper
-          text: "signin_with"
-        }
-      );
-    }
-  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -73,7 +55,7 @@ const LoginPage = () => {
     setLoading(true);
     setMessage("");
     try {
-      const resultAction = await dispatch(loginAccount({ username: usernameOrEmail, password }));
+      const resultAction = await dispatch(loginAccount({ username: usernameOrEmail, password, remember }));
       if (loginAccount.fulfilled.match(resultAction)) {
         finishLogin();
       } else {
@@ -198,7 +180,7 @@ const LoginPage = () => {
                   Đang xác thực...
                 </div>
               ) : (
-                <div id="google-login-btn" className="w-full flex justify-center"></div>
+                <GoogleAuthButton onLogin={handleGoogleLoginSuccess} />
               )}
             </div>
             

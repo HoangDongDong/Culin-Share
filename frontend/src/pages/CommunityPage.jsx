@@ -1,5 +1,5 @@
-import { useRequireLogin } from "../components/AuthPrompt";
-import { useCallback, useEffect, useState } from 'react';
+import { useRequireLogin } from "../hooks/useRequireLogin";
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useSelector } from 'react-redux';
 import toast from 'react-hot-toast';

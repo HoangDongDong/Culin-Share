@@ -19,7 +19,7 @@ class UserController {
      * 
      * Response: { success, message, data: UserDTO }
      */
-    async getProfile(req, res, next) {
+    async getProfile(req, res) {
         try {
             // Lấy userId từ req.user (được gắn bởi verifyToken middleware)
             const userId = req.user.id;
@@ -44,7 +44,7 @@ class UserController {
      * GET /api/users/:id
      * Lấy thông tin profile của user theo ID (public)
      */
-    async getProfileById(req, res, next) {
+    async getProfileById(req, res) {
         try {
             const { id } = req.params;
             const userDTO = await UserService.getPublicProfileData(id);
@@ -70,7 +70,7 @@ class UserController {
      * 
      * Response: { success, message, data: UserDTO }
      */
-    async getAdminProfile(req, res, next) {
+    async getAdminProfile(req, res) {
         try {
             const userId = req.user.id;
 
@@ -98,7 +98,7 @@ class UserController {
      * 
      * Response: { success, message, data: Updated UserDTO }
      */
-    async updateProfile(req, res, next) {
+    async updateProfile(req, res) {
         try {
             const userId = req.user.id;
             const {
@@ -155,7 +155,7 @@ class UserController {
      * 
      * Response: { success, message, data: Updated UserDTO }
      */
-    async updateAvatar(req, res, next) {
+    async updateAvatar(req, res) {
         try {
             const userId = req.user.id;
             
@@ -187,7 +187,7 @@ class UserController {
         }
     }
 
-    async updateHealthStats(req, res, next) {
+    async updateHealthStats(req, res) {
         try {
             const userId = req.user.id;
             const { height, weight, activity_level, gender, age } = req.body;
@@ -213,7 +213,7 @@ class UserController {
         }
     }
 
-    async getChefsRanking(req, res, next) {
+    async getChefsRanking(req, res) {
         try {
             const ranking = await UserService.getChefsRanking();
             return res.status(200).json({
@@ -229,7 +229,7 @@ class UserController {
         }
     }
 
-    async changePassword(req, res, next) {
+    async changePassword(req, res) {
         try {
             const userId = req.user.id;
             const { currentPassword, newPassword } = req.body;

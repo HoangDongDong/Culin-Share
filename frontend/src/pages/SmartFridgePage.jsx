@@ -1,5 +1,5 @@
 import { recipePath } from "../services/seo.mjs";
-import { useRequireLogin } from "../components/AuthPrompt";
+import { useRequireLogin } from "../hooks/useRequireLogin";
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSelector } from 'react-redux';

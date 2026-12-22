@@ -1,5 +1,5 @@
 import { recipePath } from "../services/seo.mjs";
-import { useRequireLogin } from "./AuthPrompt";
+import { useRequireLogin } from "../hooks/useRequireLogin";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { getImageUrl } from "../services/api";

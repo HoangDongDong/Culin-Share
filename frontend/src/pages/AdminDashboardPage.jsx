@@ -13,7 +13,6 @@ import {
   createAdminCategoryApi,
   deleteAdminCategoryApi,
   getAdminReportsApi,
-  updateAdminReportStatusApi,
   handleAdminReportActionApi
 } from "../services/recipeApi";
 import { getCategoriesApi } from "../services/categoryApi";
@@ -59,12 +58,17 @@ const AdminDashboardPage = () => {
   const navigate = useNavigate();
   
   // Tab control
-  const [activeTab, setActiveTab] = useState("dashboard");
+  const [view, setView] = useState({ tab: "dashboard", status: "all" });
+  const [completed, setCompleted] = useState(null);
+  const { tab: activeTab, status: reportStatusFilter } = view;
+  const setActiveTab = tab => setView(current => ({ ...current, tab }));
+  const setReportStatusFilter = status => setView(current => ({ ...current, status }));
+  const refreshTab = () => setView(current => ({ ...current }));
+  const loading = completed?.view !== view;
+  const error = loading ? "" : completed.error;
 
   // Stats State
   const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
 
@@ -88,7 +92,6 @@ const AdminDashboardPage = () => {
   // Community Reports Tab State
   const [reports, setReports] = useState([]);
   const [reportStats, setReportStats] = useState({ total: 0, pending: 0, reviewed: 0, dismissed: 0 });
-  const [reportStatusFilter, setReportStatusFilter] = useState("all");
   const [reportTargetFilter, setReportTargetFilter] = useState("all");
   const [reportSearch, setReportSearch] = useState("");
 
@@ -101,123 +104,44 @@ const AdminDashboardPage = () => {
     }, 3000);
   };
 
-  // 1. Fetch Stats for Dashboard Tab
-  const fetchStats = async () => {
-    try {
-      setLoading(true);
-      const response = await api.get("/api/admin/stats");
-      if (response.data.success) {
-        setStats(response.data.data);
-      } else {
-        throw new Error(response.data.message || "Không thể lấy dữ liệu thống kê");
-      }
-    } catch (err) {
-      console.error("Lỗi lấy dữ liệu thống kê:", err);
-      setError(err.message || "Lỗi kết nối server");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 2. Fetch Users Tab Data
-  const loadUsersData = async () => {
-    try {
-      setLoading(true);
-      const data = await getAdminUsersApi();
-      setUsers(data);
-    } catch (err) {
-      console.error(err);
-      setError("Không thể tải danh sách người dùng");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 3. Fetch Recipes Tab Data
-  const loadRecipesData = async () => {
-    try {
-      setLoading(true);
-      const data = await getAdminRecipesApi();
-      setRecipes(data);
-    } catch (err) {
-      console.error(err);
-      setError("Không thể tải danh sách công thức");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 4. Fetch Pending Recipes (Approval Tab & Dashboard bottom table)
-  const loadPendingRecipesData = async () => {
-    try {
-      setLoading(true);
-      const data = await getAdminRecipesApi("pending");
-      setPendingRecipes(data);
-    } catch (err) {
-      console.error(err);
-      setError("Không thể tải danh sách công thức chờ duyệt");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 5. Fetch Categories Data
-  const loadCategoriesData = async () => {
-    try {
-      setLoading(true);
-      const data = await getCategoriesApi();
-      setCategoriesList(data);
-    } catch (err) {
-      console.error(err);
-      setError("Không thể tải danh sách danh mục");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // 6. Fetch Community Reports Data
-  const loadReportsData = async (status = reportStatusFilter) => {
-    try {
-      setLoading(true);
-      const data = await getAdminReportsApi(status);
+  useEffect(() => {
+    let active = true;
+    const loadStats = async () => {
+      const { data } = await api.get("/api/admin/stats");
+      if (!data.success) throw new Error(data.message || "Không thể lấy dữ liệu thống kê");
+      return data.data;
+    };
+    const applyReports = data => {
       setReports(data?.reports || []);
-      if (data?.stats) {
-        setReportStats(data.stats);
+      if (data?.stats) setReportStats(data.stats);
+    };
+
+    const pending = [() => getAdminRecipesApi("pending"), setPendingRecipes, "công thức chờ duyệt"];
+    const reports = [() => getAdminReportsApi(view.status), applyReports, "báo cáo cộng đồng"];
+    const tasks = {
+      dashboard: [[loadStats, setStats, "thống kê"], pending, reports],
+      users: [[getAdminUsersApi, setUsers, "người dùng"]],
+      recipes: [[getAdminRecipesApi, setRecipes, "công thức"]],
+      approve: [pending],
+      categories: [[getCategoriesApi, setCategoriesList, "danh mục"]],
+      reports: [reports],
+    };
+
+    // Ignore responses for a previous tab or filter.
+    async function load([request, apply, label]) {
+      try {
+        const data = await request();
+        if (active) apply(data);
+      } catch (err) {
+        if (active) console.error(err);
+        return "Không thể tải dữ liệu " + label;
       }
-    } catch (err) {
-      console.error(err);
-      setError("Không thể tải danh sách báo cáo cộng đồng");
-    } finally {
-      setLoading(false);
     }
-  };
-
-  // Initial Load (Dashboard, Pending List, Report Stats)
-  useEffect(() => {
-    fetchStats();
-    loadPendingRecipesData();
-    loadReportsData();
-  }, []);
-
-  // Fetch data on Tab switch
-  useEffect(() => {
-    setError("");
-    if (activeTab === "dashboard") {
-      fetchStats();
-      loadPendingRecipesData();
-      loadReportsData();
-    } else if (activeTab === "users") {
-      loadUsersData();
-    } else if (activeTab === "recipes") {
-      loadRecipesData();
-    } else if (activeTab === "approve") {
-      loadPendingRecipesData();
-    } else if (activeTab === "categories") {
-      loadCategoriesData();
-    } else if (activeTab === "reports") {
-      loadReportsData(reportStatusFilter);
-    }
-  }, [activeTab, reportStatusFilter]);
+    Promise.all(tasks[view.tab].map(load)).then(errors => {
+      if (active) setCompleted({ view, error: errors.filter(Boolean).join(". ") });
+    });
+    return () => { active = false; };
+  }, [view]);
 
   // ========================
   // ACTION HANDLERS
@@ -229,7 +153,7 @@ const AdminDashboardPage = () => {
     try {
       await updateAdminUserRoleApi(id, newRole);
       triggerToast(`Đã thay đổi vai trò người dùng sang ${newRole}!`);
-      loadUsersData();
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi thay đổi vai trò");
     }
@@ -242,7 +166,7 @@ const AdminDashboardPage = () => {
     try {
       await deleteAdminUserApi(id);
       triggerToast("Xóa người dùng thành công!");
-      loadUsersData();
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi xóa người dùng");
     }
@@ -256,11 +180,7 @@ const AdminDashboardPage = () => {
     try {
       await deleteAdminRecipeApi(id);
       triggerToast("Đã xóa công thức nấu ăn thành công!");
-      if (activeTab === "recipes") {
-        loadRecipesData();
-      } else {
-        loadPendingRecipesData();
-      }
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi xóa công thức");
     }
@@ -271,8 +191,7 @@ const AdminDashboardPage = () => {
     try {
       await updateAdminRecipeStatusApi(id, "published");
       triggerToast("Phê duyệt công thức thành công! Đã công khai trên CulinShare.");
-      loadPendingRecipesData();
-      fetchStats(); // Update stats
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi phê duyệt");
     }
@@ -285,8 +204,7 @@ const AdminDashboardPage = () => {
     try {
       await deleteAdminRecipeApi(id);
       triggerToast("Đã từ chối và xóa công thức nấu ăn!");
-      loadPendingRecipesData();
-      fetchStats(); // Update stats
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi từ chối");
     }
@@ -307,7 +225,7 @@ const AdminDashboardPage = () => {
       setNewCatName("");
       setNewCatDesc("");
       setNewCatImg("");
-      loadCategoriesData();
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi tạo danh mục");
     }
@@ -320,7 +238,7 @@ const AdminDashboardPage = () => {
     try {
       await deleteAdminCategoryApi(id);
       triggerToast("Đã xóa danh mục thành công!");
-      loadCategoriesData();
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi xóa danh mục");
     }
@@ -341,8 +259,7 @@ const AdminDashboardPage = () => {
         reopen_report: "Đã mở lại báo cáo để kiểm duyệt!"
       };
       triggerToast(actionLabels[action] || "Thao tác thành công!");
-      await loadReportsData(reportStatusFilter);
-      fetchStats();
+      refreshTab();
     } catch (err) {
       alert(err.message || "Lỗi khi xử lý báo cáo");
     }
@@ -1025,7 +942,7 @@ const AdminDashboardPage = () => {
                   </p>
                 </div>
                 <button
-                  onClick={() => loadReportsData(reportStatusFilter)}
+                  onClick={() => refreshTab()}
                   className="px-4 py-2 bg-surface-container-high hover:bg-surface-variant text-on-surface font-label-md font-bold text-sm rounded-lg border border-outline-variant/30 flex items-center gap-2 transition-all active:scale-95 shadow-sm"
                   title="Làm mới danh sách"
                 >

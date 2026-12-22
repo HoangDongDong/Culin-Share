@@ -3,7 +3,7 @@ import SearchSuggestions from './SearchSuggestions';
 import { useState, useEffect, useRef } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
-import { logoutAccount } from "../store/authSlice";
+import { signOut } from "../store/authSlice";
 import { getImageUrl } from "../services/api";
 import NotificationBell from "./NotificationBell";
 
@@ -125,8 +125,13 @@ const Header = () => {
     }
   };
 
-  const handleLogout = () => {
-    dispatch(logoutAccount());
+  const handleLogout = async () => {
+    try {
+      await dispatch(signOut());
+    } catch {
+      window.alert("Chưa thể đăng xuất. Vui lòng thử lại.");
+      return;
+    }
     setDropdownOpen(false);
     navigate("/login");
   };

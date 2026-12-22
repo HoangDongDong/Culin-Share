@@ -19,16 +19,17 @@ class JWTService {
      * @param {Object} user - User object { id, role }
      * @returns {string} JWT Token
      */
-    generateToken(user) {
+    generateToken(user, sessionId) {
         const payload = {
             id: user.id,
-            role: user.role
+            role: user.role,
+            ...(sessionId ? { sid: sessionId } : {})
         };
 
         const token = jwt.sign(
             payload,
             process.env.JWT_SECRET,
-            { expiresIn: process.env.JWT_EXPIRES_IN || '15m' }
+            { expiresIn: sessionId ? '15m' : (process.env.JWT_EXPIRES_IN || '15m') }
         );
 
         return token;
@@ -45,6 +46,10 @@ class JWTService {
     verifyToken(token) {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         return decoded;
+    }
+
+    verifySessionToken(token) {
+        return jwt.verify(token, process.env.JWT_SECRET, { ignoreExpiration: true, algorithms: ['HS256'] });
     }
 }
 

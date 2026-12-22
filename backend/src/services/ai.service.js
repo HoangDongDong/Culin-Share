@@ -256,7 +256,7 @@ Mẫu JSON cần trả về:
                     await new Promise(resolve => setTimeout(resolve, 3000));
                 } else {
                     console.error('❌ Đã thử lại tối đa nhưng vẫn thất bại.');
-                    throw new Error('Không thể gợi ý phân bổ lúc này, vui lòng thử lại.');
+                    throw new Error('Không thể gợi ý phân bổ lúc này, vui lòng thử lại.', { cause: error });
                 }
             }
         }

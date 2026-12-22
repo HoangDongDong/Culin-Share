@@ -8,6 +8,7 @@
  */
 
 const UserService = require("../services/user.service");
+const sessions = require("../services/session.service");
 
 class AuthController {
   /**
@@ -17,19 +18,24 @@ class AuthController {
    * Body: { username, password }
    * Response: { success, message, data: { token, user } }
    */
-  async login(req, res, next) {
+  async login(req, res) {
     try {
       const { username, password } = req.body;
 
       // Gọi Service xác thực
       const result = await UserService.verifyCredentials(username, password);
+      const token = req.headers["x-culin-session"] === "1"
+        ? await sessions.issue(res, result.user, result.passwordHash, req.body.remember === true)
+        : result.token;
+      res.set("Cache-Control", "no-store");
 
       // Trả về HTTP 200 OK kèm JWT token
       return res.status(200).json({
         success: true,
         message: "Đăng nhập thành công",
         data: {
-          token: result.token,
+          token,
+          renewable: req.headers["x-culin-session"] === "1",
           user: result.user,
         },
       });
@@ -49,7 +55,7 @@ class AuthController {
    * Body: { username, password, email, full_name }
    * Response: { success, message, data }
    */
-  async register(req, res, next) {
+  async register(req, res) {
     try {
       const { username, password, email, full_name } = req.body;
 
@@ -85,7 +91,7 @@ class AuthController {
    * Body: { email, otp }
    * Response: { success, message }
    */
-  async verifyOtp(req, res, next) {
+  async verifyOtp(req, res) {
     try {
       const { email, otp } = req.body;
 
@@ -110,7 +116,7 @@ class AuthController {
    * Body: { email }
    * Response: { success, message, data }
    */
-  async forgotPassword(req, res, next) {
+  async forgotPassword(req, res) {
     try {
       const { email } = req.body;
 
@@ -136,7 +142,7 @@ class AuthController {
    * Body: { email, otp, newPassword, confirmPassword }
    * Response: { success, message }
    */
-  async resetPassword(req, res, next) {
+  async resetPassword(req, res) {
     try {
       const { email, otp, newPassword } = req.body;
 
@@ -161,17 +167,22 @@ class AuthController {
    * Body: { idToken }
    * Response: { success, message, data: { token, user } }
    */
-  async googleLogin(req, res, next) {
+  async googleLogin(req, res) {
     try {
       const { idToken } = req.body;
 
       const result = await UserService.loginWithGoogle(idToken);
+      const token = req.headers["x-culin-session"] === "1"
+        ? await sessions.issue(res, result.user, result.passwordHash, req.body.remember === true)
+        : result.token;
+      res.set("Cache-Control", "no-store");
 
       return res.status(200).json({
         success: true,
         message: "Đăng nhập bằng Google thành công",
         data: {
-          token: result.token,
+          token,
+          renewable: req.headers["x-culin-session"] === "1",
           user: result.user,
         },
       });
